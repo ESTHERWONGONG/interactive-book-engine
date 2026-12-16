@@ -1,0 +1,13 @@
+{
+ "formatVersion": "1.0",
+ "id": "sample",
+ "version": "1.0.0",
+ "title": "未命名作品",
+ "author": "待填写",
+ "description": "请在此处填写内容简介。",
+ "copyright": "权利与素材授权待确认。",
+ "language": "zh-CN",
+ "start": "prologue",
+ "theme": "paper",
+ "features": ["notes","narration"]
+}

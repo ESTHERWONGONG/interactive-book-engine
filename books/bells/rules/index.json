@@ -1,0 +1,8 @@
+{
+  "formatVersion": "1.0",
+  "variables": {
+    "light": { "label": "星光", "initial": 2, "min": 0 },
+    "tune": { "label": "歌声", "initial": 0, "max": 2 }
+  },
+  "achievements": [{ "id": "chorus", "title": "合唱者", "when": { "visited": "song" } }]
+}

@@ -1,0 +1,37 @@
+{
+  "formatVersion": "1.0",
+  "nodes": [
+    {
+      "id": "hall",
+      "title": "候车室",
+      "enter": [{ "once": "found-key", "reason": "信封下发现", "action": { "give": "key" } }],
+      "choices": [
+        {
+          "text": "用铜钥匙打开值班室",
+          "to": "office",
+          "when": { "item": "key" },
+          "effects": [{ "reason": "钥匙留在门上", "action": { "take": "key" } }]
+        },
+        { "text": "去四号站台检查站钟", "to": "platform", "when": { "not": { "item": "letter" } } },
+        {
+          "text": "请老邮差核对两件证据",
+          "to": "answer",
+          "when": { "all": [{ "item": "stamp" }, { "item": "letter" }] }
+        }
+      ]
+    },
+    {
+      "id": "office",
+      "title": "值班室",
+      "enter": [{ "reason": "检查抽屉", "action": { "give": "stamp" } }],
+      "choices": [{ "text": "回候车室", "to": "hall" }]
+    },
+    {
+      "id": "platform",
+      "title": "四号站台",
+      "enter": [{ "reason": "查看钟座", "action": { "give": "letter" } }],
+      "choices": [{ "text": "回候车室", "to": "hall" }]
+    },
+    { "id": "answer", "title": "圆窗", "ending": { "id": "delivered", "title": "迟到的回信" } }
+  ]
+}

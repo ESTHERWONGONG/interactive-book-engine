@@ -1,0 +1,8 @@
+{
+  "formatVersion": "1.0",
+  "nodes": [
+    { "id": "morning", "title": "桥头的清晨" },
+    { "id": "stairs", "title": "石阶" },
+    { "id": "crossing", "title": "末班渡船" }
+  ]
+}

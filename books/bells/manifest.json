@@ -1,0 +1,15 @@
+{
+  "formatVersion": "1.0",
+  "id": "bells",
+  "version": "1.0.0",
+  "title": "借一夜星光",
+  "subtitle": "The Bell Keeper",
+  "author": "互动书架编辑部",
+  "language": "zh-CN",
+  "start": "ridge",
+  "theme": "night",
+  "features": ["branching", "variables", "achievements", "endings", "glossary", "notes", "narration"],
+  "style": { "accent": "#5c496a", "kicker": "雾海纪事", "unit": "章" },
+  "description": "最后一颗星星落进袖中。今夜，你要替守钟人送它回家，或让一座失眠的城第一次看见梦。",
+  "copyright": "本项目原创奇幻短篇，世界设定均属虚构。"
+}

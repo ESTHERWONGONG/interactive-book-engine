@@ -1,0 +1,194 @@
+import { useState } from 'react'
+import { ArrowRight, ArrowLeft, RotateCcw, BookOpen, ArrowUpRight } from 'lucide-react'
+import type { Book, Choice, Entity, StoryNode } from '../format/model'
+import { type Session, matches } from '../core/engine'
+import Prose from '../reader/Prose'
+import { asset, type Mark, type Prefs, type Panel } from '../reader/storage'
+export default function GameNodeView({
+  book,
+  node,
+  s,
+  choices,
+  review,
+  prefs,
+  entities,
+  marks,
+  term,
+  zoom,
+  select,
+  solve,
+  back,
+  restart,
+  open,
+  previous,
+  title,
+}: {
+  book: Book
+  node: StoryNode
+  s: Session
+  choices: Choice[]
+  review: boolean
+  prefs: Prefs
+  entities: Entity[]
+  marks: Mark[]
+  term: (id: string) => void
+  zoom: (url: string, title: string) => void
+  select: (i: number) => void
+  solve: (answer: string) => void
+  back: () => void
+  restart: () => void
+  open: (p: Panel) => void
+  previous?: () => void
+  title: string
+}) {
+  const [answer, setAnswer] = useState('')
+  const m = book.manifest,
+    has = (f: (typeof m.features)[number]) => m.features.includes(f)
+  const events = s.history.at(-1)?.changes ?? []
+  const date = [node.date, node.alternateDate].filter(Boolean).join(' · ')
+  const puzzle = node.puzzle
+  return (
+    <article aria-label={title} className="page">
+      <div className="chapHead">
+        {date &&
+          prefs.assist &&
+          (has('timeline') ? (
+            <button onClick={() => open('时间轴')}>
+              {date}
+              <ArrowUpRight size={14} />
+            </button>
+          ) : (
+            <small>{date}</small>
+          ))}
+        <h1>{title}</h1>
+        <div className="orn">
+          <span>◆</span>
+        </div>
+      </div>
+      <Prose
+        text={node.body}
+        entities={entities}
+        mode={prefs.terms}
+        marks={marks}
+        open={term}
+        manifest={m}
+        zoom={zoom}
+      />
+      {node.annotations?.map((note) => (
+        <aside key={note}>{note}</aside>
+      ))}
+      {node.images?.map((img) => (
+        <figure key={img.src}>
+          <button className="plate" onClick={() => zoom(asset(m, img.src), img.caption)}>
+            <img src={asset(m, img.src)} loading="lazy" alt={img.caption} />
+          </button>
+          <figcaption>{img.caption}</figcaption>
+        </figure>
+      ))}
+      {node.audio && has('audio') && <audio src={asset(m, node.audio)} controls preload="none" />}
+      {node.video && <video src={asset(m, node.video)} controls preload="none" />}
+      {node.pending && (
+        <aside role="note" aria-label="原稿说明">
+          {node.pending}
+          {!review && <button onClick={() => open('存档')}>打开存档</button>}
+        </aside>
+      )}
+      {review ? (
+        <button className="primary" onClick={back}>
+          <ArrowLeft />
+          返回当前进度
+        </button>
+      ) : (
+        <>
+          {prefs.stats && events.length > 0 && (
+            <div className="balance">
+              {events.map(({ key, after, before }, i) => (
+                <span key={i}>
+                  {book.rules.variables?.[key]?.label ?? book.rules.items?.[key]?.label}{' '}
+                  {typeof after === 'number'
+                    ? (after > Number(before) ? '+' : '') + String(after - Number(before))
+                    : typeof after === 'boolean' && book.rules.items?.[key]
+                      ? after
+                        ? '已获得'
+                        : '已失去'
+                      : String(after)}
+                </span>
+              ))}
+            </div>
+          )}
+          {s.ending && (
+            <section className="outcome">
+              <small>本次路线结束</small>
+              <h2>{s.ending.title}</h2>
+              <p>
+                读过 {s.visited.filter((id) => !book.nodes.find((n) => n.id === id)?.reference).length}{' '}
+                节 · 作出 {s.history.filter((h) => h.choice).length} 次选择
+              </p>
+              <p>
+                {Object.entries(s.values)
+                  .map(([k, v]) => book.rules.variables?.[k]?.label + ' ' + v)
+                  .join('　')}
+              </p>
+              <button className="link" onClick={() => open('阅读历程')}>
+                查看完整历程 <ArrowRight />
+              </button>
+            </section>
+          )}
+          <section className="actions" aria-label="阅读指引">
+            {choices.length > 1 && <h3>你的选择</h3>}
+            {previous && (
+              <button onClick={previous}>
+                <ArrowLeft />
+                上一章
+              </button>
+            )}
+            {choices.map((c, i) => (
+              <button key={i} onClick={() => select(i)}>
+                <span>{c.text}</span>
+                {prefs.numbers && <small>{c.to}</small>}
+                <ArrowRight />
+              </button>
+            ))}
+            {puzzle && !s.ending && matches(puzzle.when, s) && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  solve(answer)
+                }}
+              >
+                <label>
+                  {puzzle.prompt}
+                  <input
+                    required
+                    aria-label="谜题答案"
+                    inputMode={/^\d+$/.test(puzzle.answer) ? 'numeric' : 'text'}
+                    enterKeyHint="go"
+                    autoComplete="off"
+                    value={answer}
+                    onChange={(e) => setAnswer(e.target.value)}
+                  />
+                </label>
+                <button className="primary" type="submit">
+                  提交答案
+                </button>
+              </form>
+            )}
+            {s.ending && (
+              <button onClick={restart}>
+                <RotateCcw />
+                重新开始
+              </button>
+            )}
+            {!has('branching') && !choices.length && (
+              <button onClick={() => open('目录')}>
+                <BookOpen />
+                已读至书末 · 查看目录
+              </button>
+            )}
+            {node.pending && <button onClick={() => open('阅读历程')}>回顾历程</button>}
+          </section>
+        </>
+      )}
+    </article>
+  )
+}

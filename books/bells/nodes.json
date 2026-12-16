@@ -1,0 +1,44 @@
+{
+  "formatVersion": "1.0",
+  "nodes": [
+    {
+      "id": "ridge",
+      "title": "山脊",
+      "choices": [
+        {
+          "text": "把一点光分给守钟人，听他唱歌",
+          "to": "tower",
+          "effects": [
+            { "reason": "借出星光", "action": { "add": "light", "by": -1 } },
+            { "reason": "学会曲调", "action": { "add": "tune", "by": 1 } }
+          ]
+        },
+        { "text": "把星星藏好，独自登楼", "to": "tower" }
+      ]
+    },
+    {
+      "id": "tower",
+      "title": "楼梯尽头",
+      "choices": [
+        {
+          "text": "带着完整的星光继续上山",
+          "to": "sky",
+          "when": { "variable": "light", "op": "gte", "value": 2 }
+        },
+        {
+          "text": "点亮守夜人的灯",
+          "to": "city",
+          "effects": [{ "reason": "点灯", "action": { "set": "light", "to": 0 } }]
+        },
+        {
+          "text": "试着唱出山路的旋律",
+          "to": "song",
+          "when": { "variable": "tune", "op": "gt", "value": 0 }
+        }
+      ]
+    },
+    { "id": "sky", "title": "船队", "ending": { "id": "sky", "title": "星星归航" } },
+    { "id": "city", "title": "心跳", "ending": { "id": "city", "title": "一城好梦" } },
+    { "id": "song", "title": "合唱", "ending": { "id": "song", "title": "星与城的摇篮曲" } }
+  ]
+}

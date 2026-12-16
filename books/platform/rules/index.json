@@ -1,0 +1,8 @@
+{
+  "formatVersion": "1.0",
+  "items": {
+    "key": { "label": "铜钥匙", "description": "柄上刻着“值班室”。" },
+    "stamp": { "label": "缺角的邮戳", "description": "日期轮能单独转动，外圈右下角缺了一块。" },
+    "letter": { "label": "旧明信片", "description": "署名阿晴，印着同样缺角的圆圈。" }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name":"互动书架","short_name":"互动书架","lang":"zh-CN",
+  "start_url":"./","scope":"./","display":"standalone",
+  "background_color":"#f9f6ee","theme_color":"#893832",
+  "icons":[{"src":"./book.svg","type":"image/svg+xml","sizes":"any","purpose":"any"}]
+}

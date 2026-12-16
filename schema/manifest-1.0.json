@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "formatVersion": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "id": {
+      "$ref": "#/$defs/__schema0"
+    },
+    "version": {
+      "$ref": "#/$defs/__schema1"
+    },
+    "title": {
+      "$ref": "#/$defs/__schema1"
+    },
+    "subtitle": {
+      "$ref": "#/$defs/__schema1"
+    },
+    "author": {
+      "$ref": "#/$defs/__schema1"
+    },
+    "translator": {
+      "$ref": "#/$defs/__schema1"
+    },
+    "language": {
+      "$ref": "#/$defs/__schema1"
+    },
+    "description": {
+      "$ref": "#/$defs/__schema1"
+    },
+    "copyright": {
+      "$ref": "#/$defs/__schema1"
+    },
+    "start": {
+      "$ref": "#/$defs/__schema2"
+    },
+    "cover": {
+      "$ref": "#/$defs/__schema3"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "branching",
+          "variables",
+          "inventory",
+          "puzzles",
+          "glossary",
+          "characters",
+          "timeline",
+          "map",
+          "relationships",
+          "achievements",
+          "endings",
+          "notes",
+          "audio",
+          "narration",
+          "illustrations",
+          "explore"
+        ]
+      }
+    },
+    "theme": {
+      "type": "string",
+      "enum": [
+        "paper",
+        "white",
+        "night",
+        "warm"
+      ]
+    },
+    "style": {
+      "type": "object",
+      "properties": {
+        "accent": {
+          "pattern": "^#[\\da-fA-F]{6}$",
+          "$ref": "#/$defs/__schema1"
+        },
+        "art": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "caption": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "coverTitle": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "kicker": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "journey": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "compareType": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "routeNote": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "unit": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "guide": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "accent"
+      ],
+      "additionalProperties": false
+    },
+    "locales": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema0"
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/__schema0"
+      },
+      "additionalProperties": {}
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "$ref": "#/$defs/__schema1"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "legacy": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "variables": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema2"
+          }
+        }
+      },
+      "required": [
+        "key",
+        "variables"
+      ],
+      "additionalProperties": false
+    },
+    "map": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "caption": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "image",
+        "caption"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "formatVersion",
+    "id",
+    "version",
+    "title",
+    "author",
+    "language",
+    "description",
+    "copyright",
+    "start",
+    "features",
+    "theme"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "$ref": "#/$defs/__schema1"
+    },
+    "__schema1": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema2": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N}_.-]*$",
+      "$ref": "#/$defs/__schema1"
+    },
+    "__schema3": {
+      "pattern": "^(?!.*\\.\\.)(?:images|assets)\\/[\\p{L}\\p{N}_.\\-/ ]+$",
+      "$ref": "#/$defs/__schema1"
+    }
+  }
+}

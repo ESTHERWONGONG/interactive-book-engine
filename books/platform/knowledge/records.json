@@ -1,0 +1,31 @@
+{
+  "formatVersion": "1.0",
+  "entities": [
+    {
+      "id": "station",
+      "name": "白榆站",
+      "type": "地点",
+      "description": "河岸支线曾经的终点站，已经停运七年。",
+      "source": { "label": "虚构档案 · 候车室" }
+    },
+    {
+      "id": "postmark",
+      "name": "邮戳",
+      "type": "证物",
+      "description": "缺损的位置与来信相同。转动日期轮就能改变盖印日期。",
+      "unlock": { "item": "stamp" },
+      "nodes": ["office"],
+      "source": { "label": "现场记录 · 值班室" }
+    },
+    {
+      "id": "qing",
+      "name": "阿晴",
+      "type": "寄件人",
+      "description": "明信片上的署名。",
+      "unlock": { "item": "letter" },
+      "related": ["station"],
+      "revisions": [],
+      "source": { "label": "现场记录 · 四号站台" }
+    }
+  ]
+}

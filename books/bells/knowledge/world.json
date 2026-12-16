@@ -1,0 +1,21 @@
+{
+  "formatVersion": "1.0",
+  "entities": [
+    {
+      "id": "sea",
+      "type": "地貌",
+      "name": "雾海",
+      "description": "山下终年不散的云雾。船靠星光辨认回家的路。",
+      "source": { "label": "虚构设定 · 雾海纪事" }
+    },
+    {
+      "id": "keeper",
+      "type": "职业",
+      "name": "守钟人",
+      "aliases": ["守夜人"],
+      "description": "守护城市睡眠的人。每逢无星的夜晚，他们就在山腰等待。",
+      "source": { "label": "虚构设定 · 雾海纪事" },
+      "related": ["sea"]
+    }
+  ]
+}

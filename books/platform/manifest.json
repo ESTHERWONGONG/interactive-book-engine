@@ -1,0 +1,15 @@
+{
+  "formatVersion": "1.0",
+  "id": "platform",
+  "version": "1.0.0",
+  "title": "四号站台的回信",
+  "subtitle": "The Missing Postmark",
+  "author": "互动书架编辑部",
+  "language": "zh-CN",
+  "start": "hall",
+  "theme": "paper",
+  "features": ["branching", "inventory", "glossary", "notes", "endings", "narration"],
+  "style": { "accent": "#29485e", "kicker": "车站档案 · 07", "unit": "幕" },
+  "description": "停运七年的车站，今晨收到一封昨天寄出的信。你有一把钥匙和一小时，赶在拆迁队之前找出寄信的人。",
+  "copyright": "本项目原创推理短篇，人物和车站均属虚构。"
+}

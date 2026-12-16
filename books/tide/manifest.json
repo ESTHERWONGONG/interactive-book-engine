@@ -1,0 +1,16 @@
+{
+  "formatVersion": "1.0",
+  "id": "tide",
+  "version": "1.0.0",
+  "title": "沿河慢慢走",
+  "subtitle": "A Walk by the River",
+  "author": "互动书架编辑部",
+  "language": "zh-CN",
+  "locales": ["en"],
+  "start": "morning",
+  "theme": "white",
+  "features": ["notes", "narration"],
+  "style": { "accent": "#365e59", "kicker": "散文三则", "unit": "篇" },
+  "description": "河沿的三段散记。走过卖豆浆的桥头、补网的石阶，最后在入夜前赶上渡船。",
+  "copyright": "本项目原创演示短篇。"
+}
