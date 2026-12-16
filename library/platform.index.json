@@ -1,0 +1,1 @@
+{"formatVersion":"1.0","id":"platform","version":"1.0.0","aliases":{"白榆站":"station","邮戳":"postmark","阿晴":"qing"},"references":{"hall":["station","postmark"],"office":["postmark"],"platform":["qing","postmark"],"answer":["postmark","qing"]}}
