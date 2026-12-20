@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 export default function Offline() {
   const [pending, setPending] = useState<ServiceWorker>()
   useEffect(() => {
-    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+    if (import.meta.env.LOCAL_READER || !import.meta.env.PROD || !('serviceWorker' in navigator)) return
     let active = true
     navigator.serviceWorker
       .register('./sw.js', { updateViaCache: 'none' })

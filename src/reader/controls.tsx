@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, X, Minus, Plus } from 'lucide-react'
 import type { Feature } from '../format/model'
 import { defaults, type Prefs } from './storage'
@@ -18,6 +18,10 @@ export function Drawer({
   compact?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const inside = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    inside.current?.scrollTo(0, 0)
+  }, [title])
   useEffect(() => {
     const d = ref.current!
     d.showModal()
@@ -95,7 +99,7 @@ export function Drawer({
             <X />
           </button>
         </div>
-        <div className="inside" key={title}>
+        <div className="inside" ref={inside}>
           {children}
         </div>
       </div>

@@ -11,14 +11,20 @@ import { join, dirname, resolve, relative, sep } from 'node:path'
 import { createHash } from 'node:crypto'
 import type { Book } from '../src/format/model.ts'
 
-export function assets(book: Book, root: string) {
+export function assertDistributable(book: Book) {
+  const policy = book.manifest.extensions?.distribution
+  if (policy !== undefined && policy !== 'public')
+    throw Error('作品禁止公开导出或进入公共书架 ' + book.manifest.id)
+}
+
+export function assets(book: Book, root: string, sharedRoot = 'public') {
   const all = new Map<string, string>()
   const add = (s?: string) => {
     if (!s) return
     if (!/^(images|assets)\//.test(s) || s.includes('..') || s.includes('\\'))
       throw Error('资源路径无效 ' + s)
     const shared = s.startsWith('images/')
-    const base = shared ? 'public' : root
+    const base = shared ? sharedRoot : root
     const src = join(base, s)
     if (!existsSync(src) || !lstatSync(src).isFile()) throw Error('缺少资源 ' + src)
     const target = shared ? s : 'library/' + book.manifest.id + '/' + s
@@ -39,6 +45,7 @@ export function assets(book: Book, root: string) {
 }
 
 export async function distribute(books: Book[], dest: string) {
+  books.forEach(assertDistributable)
   const { build } = await import('vite')
   const root = resolve(dest)
   if (root !== resolve('dist') && !root.startsWith(resolve('release') + sep)) throw Error('导出位置无效')
@@ -59,6 +66,7 @@ export async function distribute(books: Book[], dest: string) {
       copy('public/' + file, file)
       if (suffix !== '.index') {
         const edition = JSON.parse(readFileSync('public/' + file, 'utf8')) as Book
+        assertDistributable(edition)
         for (const [target, src] of assets(edition, 'books/' + name)) copy(src, target)
       }
     }

@@ -83,9 +83,15 @@ function near(a: string, b: string) {
 }
 export function searchEntities(entities: Entity[], term: string) {
   const q = normalize(term)
-  return entities.filter(
-    (e) =>
-      [e.name, ...(e.aliases ?? [])].some((t) => normalize(t).includes(q) || near(q, normalize(t))) ||
-      normalize(e.description).includes(q),
-  )
+  if (!q) return entities
+  // Put exact names and aliases ahead of mentions inside other biographies.
+  const groups: Entity[][] = [[], [], [], []]
+  for (const e of entities) {
+    const names = [e.name, ...(e.aliases ?? [])].map(normalize)
+    if (names.includes(q)) groups[0].push(e)
+    else if (names.some((n) => n.includes(q))) groups[1].push(e)
+    else if (names.some((n) => near(q, n))) groups[2].push(e)
+    else if (normalize(e.description).includes(q)) groups[3].push(e)
+  }
+  return groups.flat()
 }

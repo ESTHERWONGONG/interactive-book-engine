@@ -9,6 +9,7 @@ export default function GameNodeView({
   node,
   s,
   choices,
+  blocked,
   review,
   prefs,
   entities,
@@ -27,6 +28,7 @@ export default function GameNodeView({
   node: StoryNode
   s: Session
   choices: Choice[]
+  blocked: boolean
   review: boolean
   prefs: Prefs
   entities: Entity[]
@@ -91,6 +93,13 @@ export default function GameNodeView({
         <aside role="note" aria-label="原稿说明">
           {node.pending}
           {!review && <button onClick={() => open('存档')}>打开存档</button>}
+        </aside>
+      )}
+      {blocked && !review && (
+        <aside role="alert">
+          当前没有满足条件的选项。可保存本节进度，或恢复先前的存档。
+          <small>{node.source ?? node.id}</small>
+          <button onClick={() => open('存档')}>打开存档</button>
         </aside>
       )}
       {review ? (

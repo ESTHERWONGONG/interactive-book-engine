@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, cpSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { assets, distribute } from './distribute.ts'
+import { assets, distribute, assertDistributable } from './distribute.ts'
 import { buildIndex } from '../src/knowledge/index.ts'
 import { z } from 'zod'
 import {
@@ -154,6 +154,7 @@ export function prepare(filter?: string, validateOnly = false) {
     )
     books.push(book)
     if (validateOnly) continue
+    assertDistributable(book)
     mkdirSync(dir, { recursive: true })
     for (const { code, data } of localizedBooks)
       write(join(dir, name + '.' + code + '.json'), data, false)

@@ -49,6 +49,7 @@ import type { Book, Feature, Manifest, StoryNode } from '../format/model'
 import {
   asset,
   archives,
+  download,
   preserve,
   writeList,
   tab,
@@ -146,6 +147,30 @@ function Pages({
     () => visibleEntities(book, s, prefs.full || mode === 'explore'),
     [book, s, prefs.full, mode],
   )
+  // Display extensions see a copy of the active view, never secrets or a mutable session.
+  useEffect(() => {
+    if (cover || !m.extensions?.['reader-events']) return
+    const detail = structuredClone({
+      version: 1,
+      book: m.id,
+      node: node.id,
+      time: node.time,
+      review: !!review,
+      mode,
+      visible: entities.map((e) => e.id),
+      changes: review ? [] : (s.history.at(-1)?.changes ?? []),
+    })
+    window.dispatchEvent(new CustomEvent('ibe:page', { detail }))
+    return () => {
+      window.dispatchEvent(new CustomEvent('ibe:leave', { detail: { book: m.id, node: node.id } }))
+    }
+  }, [m, node, cover, s, review, entities, mode])
+  useEffect(() => {
+    if (cover || review) return
+    const state = rt.inspect(s)
+    if (state.blocked || state.pending)
+      persist(key + 'diagnostic', { edition: m.version, mode, ...state })
+  }, [rt, s, key, mode, m.version, cover, review])
   const linear = !has('branching')
   const order = rt.chapters.findIndex((n) => n.id === node.id)
   const label = (n: StoryNode) => n.title ?? '第 ' + n.id + ' ' + (m.style?.unit ?? '章')
@@ -230,7 +255,7 @@ function Pages({
     } catch (error) {
       const msg = error instanceof Error ? error.message : '无法前进，请重新载入存档。'
       notify(msg)
-      store(key + 'diagnostic', { id: s.id, msg })
+      store(key + 'diagnostic', { edition: m.version, mode, msg, ...rt.inspect(s) })
     }
   }
   function jump(id: string, at = 0) {
@@ -516,6 +541,7 @@ function Pages({
                 key={node.id + s.history.length}
                 {...scope}
                 choices={rt.choices(s)}
+                blocked={rt.inspect(s).blocked}
                 node={node}
                 review={!!review}
                 prefs={prefs}
@@ -615,9 +641,9 @@ function Pages({
         >
           {alert && <small role="status">{alert}</small>}
           {trail.length > 0 ||
-          ['知识库', '搜索', '章节速览', '关系', '时间轴', '地图'].includes(panel) ? (
+          ['知识库', '搜索', '章节速览', '关系', '时间轴', '地图', '人物图鉴'].includes(panel) ? (
             <Knowledge
-              key={trail.at(-1) ?? panel}
+              key={panel}
               {...scope}
               node={node}
               panel={panel}
@@ -665,6 +691,35 @@ function Pages({
                 {m.author} 著 {m.translator && ' · ' + m.translator + ' 译'}
               </p>
               <p>{m.copyright}</p>
+              {m.extensions?.['diagnostics'] === true && (
+                <details>
+                  <summary>规则诊断</summary>
+                  <p>只记录当前进度、最近一次异常和规则判定。文件可能包含未读章节编号，保存在本机。</p>
+                  <button
+                    className="link"
+                    onClick={() =>
+                      download(
+                        m.id + '-diagnostic.json',
+                        JSON.stringify(
+                          {
+                            book: m.id,
+                            edition: m.version,
+                            mode,
+                            current: rt.inspect(s),
+                            values: s.values,
+                            inventory: s.inventory,
+                            lastIssue: read(key + 'diagnostic', null),
+                          },
+                          null,
+                          2,
+                        ),
+                      )
+                    }
+                  >
+                    导出规则诊断
+                  </button>
+                </details>
+              )}
               {m.sources?.map((v) => (
                 <p key={v.label}>
                   <a href={v.url} target="_blank" rel="noreferrer">

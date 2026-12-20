@@ -2,6 +2,8 @@
 
 **[在线试读](https://estherwongong.github.io/interactive-book-engine/)**　·　[创作指南](docs/FORMAT.md)　·　[格式规范](schema)
 
+[v0.3 外部作品接口与回归要求](docs/EXTERNAL.md)
+
 这是一个以文字为中心的互动电子书阅读器。用手机或电脑点开下面的书名，选择「开始阅读」。点左上角「我的书架」可以换书。
 
 | 三部原创短篇 | 试读方式 |
@@ -33,4 +35,4 @@ npm run books -- preview my-book
 
 `npm test` 运行示例作品与创作工具测试。`npm run build` 将书架导出到 `dist/`，`npm run export -- tide` 将单书导出到 `release/tide/`。
 
-本仓库为 0.2.0 公开试读版，包含通用引擎、阅读器、创作工具和三部原创示例。项目早期基于 gamesushi 的阅读器实验，公开版只收录独立编写的阅读功能与示例，未收录第三方书稿、插图及原项目的环境音模块。浏览器朗读取决于设备提供的语音。[第三方依赖声明](THIRD_PARTY_NOTICES.md)
+本地开发版本为 0.3.0，包含通用引擎、阅读器、创作工具和三部原创示例。项目早期基于 gamesushi 的阅读器实验，公开版只收录独立编写的阅读功能与示例，未收录第三方书稿、插图及原项目的环境音模块。浏览器朗读取决于设备提供的语音。[第三方依赖声明](THIRD_PARTY_NOTICES.md)

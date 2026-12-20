@@ -1,4 +1,4 @@
-import { checkMigrations } from './migrations.ts'
+import { checkMigrations, stateKeys } from './migrations.ts'
 import { bookSchema, type Book, type Event, type Rule, type Feature } from './model.ts'
 
 export function analyze(book: Book) {
@@ -34,10 +34,12 @@ export function analyze(book: Book) {
   const needs = (name: Feature) => {
     if (!manifest.features.includes(name)) errors.push('请启用 ' + name)
   }
+  const flags = stateKeys(book).flags
   const testRule = (r: Rule | undefined, where: string): void => {
     if (!r) return
     if ('all' in r || 'any' in r) return ('all' in r ? r.all : r.any).forEach((c) => testRule(c, where))
     if ('not' in r) return testRule(r.not, where)
+    if ('flag' in r && !flags.has(r.flag)) errors.push(where + ' 标记没有设置来源 ' + r.flag)
     if ('item' in r) checkItem(r.item, where)
     if ('visited' in r) check(r.visited, where)
     if ('from' in r) check(r.from, where)

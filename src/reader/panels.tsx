@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ArrowRight,
   ChevronRight,
@@ -495,7 +495,7 @@ export function Knowledge({
   const m = book.manifest
   const entry = entities.find((e) => e.id === detail)
   const visited = (n: StoryNode) => s.visited.includes(n.id) || !m.features.includes('branching')
-  const index = buildIndex(entities)
+  const index = useMemo(() => buildIndex(entities), [entities])
   const links = (e: Entity) => {
     const ids = new Set([...(e.related ?? []), ...index.find(e.description).map((h) => h.entity.id)])
     return entities.filter((x) => x !== e && ids.has(x.id))
@@ -510,6 +510,12 @@ export function Knowledge({
       <ChevronRight />
     </button>
   )
+  const references = (e: Entity) =>
+    book.nodes.filter(
+      (n) =>
+        visited(n) &&
+        (e.nodes?.includes(n.id) || index.find(n.body).some((hit) => hit.entity.id === e.id)),
+    )
   if (entry)
     return (
       <section className="entry" key={entry.id}>
@@ -552,14 +558,12 @@ export function Knowledge({
             查看地图与地点索引
           </button>
         )}
-        {book.nodes
-          .filter((n) => visited(n) && entry.nodes?.includes(n.id))
-          .map((n) => (
-            <button className="listItem" key={n.id} onClick={() => inspect(n.id)}>
-              回顾 {label(n)}
-              <ChevronRight />
-            </button>
-          ))}
+        {references(entry).map((n) => (
+          <button className="listItem" key={n.id} onClick={() => inspect(n.id)}>
+            回顾 {label(n)}
+            <ChevronRight />
+          </button>
+        ))}
       </section>
     )
   const found = searchEntities(entities, query)
@@ -596,14 +600,51 @@ export function Knowledge({
         </button>
       </>
     )
+  if (panel === '人物图鉴') {
+    const people = found.filter((e) => e.type === '人物')
+    return (
+      <>
+        <button className="link" onClick={() => open('知识库')}>
+          返回知识库
+        </button>
+        <input
+          type="search"
+          aria-label="查找人物"
+          placeholder="查找姓名、别名或介绍"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <h3>人物 · {people.length}</h3>
+        {!people.length && <p>当前资料中没有匹配的人物。</p>}
+        {people.map((e) => (
+          <button className="personRow" key={e.id} onClick={() => term(e.id)}>
+            {e.portrait ? (
+              <img src={asset(m, e.portrait)} loading="lazy" alt="" />
+            ) : (
+              <i aria-hidden="true">{e.name[0]}</i>
+            )}
+            <span>
+              <strong>{e.name}</strong>
+              <small>{e.aliases?.[0]}</small>
+              <span>{e.description.split('。')[0]}。</span>
+            </span>
+            <ChevronRight />
+          </button>
+        ))}
+      </>
+    )
+  }
   if (panel === '时间轴')
     return (
       <>
+        <button className="link" onClick={() => open('知识库')}>
+          返回知识库
+        </button>
         <h3>事件年表</h3>
         {!entities.some((e) => e.type === '事件') && (
           <p>当前章节尚无可显示的事件。可在阅读设置中切换为完整资料。</p>
         )}
-        <p>{full ? '完整资料' : '仅显示当前时间以前的资料'}</p>
+        <p>{full ? '完整资料' : s.time ? '资料截至 ' + s.time : '尚未读到有日期的章节'}</p>
         <button className="link" onClick={() => open('阅读历程')}>
           查看我的阅读历程
         </button>
@@ -611,8 +652,15 @@ export function Knowledge({
           .filter((e) => e.type === '事件')
           .sort((a, b) => (a.since ?? '').localeCompare(b.since ?? ''))
           .map((e) => (
-            <section key={e.id} className="record">
-              <small>{e.since}</small>
+            <section key={e.id} className="record timelineEvent">
+              <small>
+                {e.since}
+                {e.nodes?.includes(node.id)
+                  ? ' · 本节相关'
+                  : e.nodes?.some((id) => s.visited.includes(id))
+                    ? ' · 已读相关章节'
+                    : ''}
+              </small>
               {row(e)}
               <p>{e.description}</p>
             </section>
@@ -688,6 +736,9 @@ export function Knowledge({
     <>
       {panel === '知识库' && (
         <div className="row">
+          {m.features.includes('characters') && (
+            <button onClick={() => open('人物图鉴')}>人物图鉴</button>
+          )}
           {m.features.includes('timeline') && <button onClick={() => open('时间轴')}>时间轴</button>}
           {m.features.includes('relationships') && <button onClick={() => open('关系')}>关系图</button>}
           {m.features.includes('map') && m.map && <button onClick={() => open('地图')}>地图</button>}
@@ -716,6 +767,7 @@ export function Knowledge({
       {!!entities.length && (
         <>
           <h3>知识条目 · {filtered.length}</h3>
+          {!filtered.length && <p>当前资料没有匹配的词条，可尝试别名或更短的关键词。</p>}
           {filtered.slice(0, query && panel === '搜索' ? 6 : limit).map(row)}
           {panel === '知识库' && filtered.length > limit && (
             <button className="link" onClick={() => more(limit + 30)}>

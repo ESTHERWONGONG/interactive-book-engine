@@ -184,5 +184,37 @@ export function engine(book: Book, plugins: Plugin[] = []) {
       visited: [...new Set(history.map((h) => h.frame.id))],
     }
   }
-  return { start, get, choices, choose, solve, jump, rewind, chapters }
+  // Read only. Retain the source index even after unavailable options are filtered out.
+  function inspect(s: Session) {
+    const node = get(s.id)
+    const exits = (node.choices ?? []).map((c, index) => ({
+      index,
+      to: c.to,
+      when: c.when,
+      enabled: !s.ending && matches(c.when, s),
+    }))
+    const puzzle = node.puzzle && {
+      when: node.puzzle.when,
+      enabled: !s.ending && matches(node.puzzle.when, s),
+    }
+    const blocked =
+      interactive &&
+      !s.ending &&
+      !node.pending &&
+      !node.reference &&
+      !exits.some((e) => e.enabled) &&
+      !puzzle?.enabled
+    return structuredClone({
+      node: node.id,
+      source: node.source,
+      from: s.history.at(-2)?.frame.id,
+      exits,
+      puzzle,
+      blocked,
+      pending: node.pending,
+      ending: s.ending?.id,
+      changes: s.history.at(-1)?.changes ?? [],
+    })
+  }
+  return { start, get, choices, choose, solve, jump, rewind, chapters, inspect }
 }

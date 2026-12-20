@@ -224,6 +224,30 @@ export function migrateLegacy(book: Book, input: unknown) {
       if ('give' in e.action && !e.when && !s.inventory.includes(e.action.give))
         s.inventory.push(e.action.give)
     }
+  // A legacy balance already includes previous costs. Recover only one-shot
+  // markers whose route is unambiguous. Never replay a payment during import.
+  for (const [i, step] of steps.entries()) {
+    const node = runtime.get(step.nodeId)
+    const from = steps[i - 1]?.nodeId
+    for (const e of node.enter ?? []) {
+      const rule = e.when
+      const originOnly =
+        rule && ('from' in rule || ('any' in rule && rule.any.every((a) => 'from' in a)))
+      if (
+        e.once &&
+        'add' in e.action &&
+        from &&
+        originOnly &&
+        matches(rule, s, from) &&
+        !s.fired.includes(e.once)
+      )
+        s.fired.push(e.once)
+    }
+    const edges = node.choices?.filter((c) => c.to === steps[i + 1]?.nodeId)
+    if (edges?.length !== 1) continue
+    for (const e of edges[0].effects ?? [])
+      if (e.once && !e.when && 'add' in e.action && !s.fired.includes(e.once)) s.fired.push(e.once)
+  }
   s.history = steps.map(({ nodeId }, i): Step => {
     s.id = nodeId
     s.time = runtime.get(nodeId).time ?? s.time

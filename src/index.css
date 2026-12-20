@@ -1463,3 +1463,55 @@ dialog::backdrop {
   color: var(--accent);
   padding-block: 6px;
 }
+
+.personRow {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 18px;
+  width: 100%;
+  gap: 14px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.personRow img,
+.personRow i {
+  width: 52px;
+  height: 68px;
+  object-fit: cover;
+  object-position: 50% 25%;
+  background: var(--tint);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font: 24px var(--serif);
+}
+.personRow strong {
+  font: 600 18px var(--serif);
+}
+.personRow span span {
+  display: block;
+  margin-top: 5px;
+  font: 14px/1.6 var(--serif);
+}
+.timelineEvent {
+  border-left: 1px solid var(--line);
+  border-bottom: 0;
+  padding: 14px 0 10px 20px;
+  margin-left: 6px;
+  position: relative;
+}
+.timelineEvent::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 21px;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: var(--accent);
+}
+.timelineEvent > small {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
