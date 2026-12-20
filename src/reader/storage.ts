@@ -1,3 +1,4 @@
+import { reading } from '../format/reading'
 import type { Book, Manifest } from '../format/model.ts'
 import { engine, type Session } from '../core/engine.ts'
 import {
@@ -55,12 +56,16 @@ export const defaults = {
   numbers: false,
   stats: true,
   full: false,
-  music: 0,
+  motion: true,
+  music: 45,
   sound: 0,
   rate: 1,
 }
 export type Prefs = typeof defaults
-export const prefix = (m: Manifest, mode: Session['mode']) => 'ibe:1:' + m.id + ':' + mode + ':'
+export const guided = (m: Manifest) =>
+  !!reading(m)?.tour && new URLSearchParams(location.search).get('tour') === '1'
+export const prefix = (m: Manifest, mode: Session['mode']) =>
+  'ibe:1:' + m.id + ':' + mode + ':' + (guided(m) ? 'tour:' : '')
 export const base = import.meta.env.BASE_URL
 export const asset = (m: Manifest, path: string) =>
   base +
@@ -108,7 +113,7 @@ export function preserve(key: string, raw: string) {
 }
 export function initial(book: Book, mode: Session['mode']) {
   const key = prefix(book.manifest, mode) + 'auto'
-  const legacy = book.manifest.legacy
+  const legacy = guided(book.manifest) ? undefined : book.manifest.legacy
   const fresh = () => save(book, engine(book).start(mode))
   try {
     const raw = localStorage.getItem(key)

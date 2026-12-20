@@ -98,3 +98,27 @@ test('拒绝日历错误、无图地图、模块缺失和同名变量道具', ()
   first.audio = 'assets/test.mp3'
   assert.throws(() => loadBook(b), /audio/)
 })
+
+test('导读拒绝不存在、重复或跳过的节点，关系校验日期和双方', () => {
+  const b = compile('books/platform')
+  const start = b.manifest.start
+  const to = b.nodes.find((n) => n.id === start)!.choices![0].to
+  const act = { title: '序', nodes: [start, to] }
+  b.manifest.extensions = { reading: { tour: { title: '试读', acts: [act] } } }
+  assert.deepEqual(analyze(b).errors, [])
+  act.nodes.push(start, 'missing')
+  assert.match(analyze(b).errors.join(), /导读章节不能重复/)
+  assert.match(analyze(b).errors.join(), /导读跳转无效/)
+  const relation = {
+    left: 'absent',
+    right: 'person',
+    node: start,
+    since: '1999-02-29',
+    kind: '会面',
+    note: '站台',
+  }
+  b.manifest.extensions = { reading: { relations: [relation] } }
+  assert.match(analyze(b).errors.join(), /导读格式错误/)
+  relation.since = '2000-02-29'
+  assert.match(analyze(b).errors.join(), /关系来源或对象无效/)
+})

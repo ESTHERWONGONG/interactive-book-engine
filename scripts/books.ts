@@ -34,6 +34,8 @@ export function split(text: string) {
 export function compile(root: string): Book {
   const manifest = manifestSchema.parse(json(join(root, 'manifest.json')))
   const file = (f: string) => join(root, f)
+  if (existsSync(file('reading.json')))
+    manifest.extensions = { ...manifest.extensions, reading: json(file('reading.json')) }
   const bodies = split(read(file('content/chapters.md')))
   const rules = existsSync(file('rules/index.json'))
     ? rulesSchema.parse(json(file('rules/index.json')))

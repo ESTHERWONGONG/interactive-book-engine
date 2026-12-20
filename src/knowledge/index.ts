@@ -1,3 +1,4 @@
+import { reading } from '../format/reading.ts'
 import type { Book, Entity } from '../format/model.ts'
 import { matches, type Session } from '../core/engine.ts'
 
@@ -94,4 +95,11 @@ export function searchEntities(entities: Entity[], term: string) {
     else if (normalize(e.description).includes(q)) groups[3].push(e)
   }
   return groups.flat()
+}
+
+export function connections(book: Book, visible: Entity[], at: string | undefined, full: boolean) {
+  const available = new Set(visible.map((e) => e.id))
+  return (reading(book.manifest)?.relations ?? [])
+    .filter((r) => available.has(r.left) && available.has(r.right) && (full || (!!at && r.since <= at)))
+    .sort((a, b) => a.since.localeCompare(b.since))
 }

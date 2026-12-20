@@ -1,3 +1,4 @@
+import { checkReading } from './reading.ts'
 import { checkMigrations, stateKeys } from './migrations.ts'
 import { bookSchema, type Book, type Event, type Rule, type Feature } from './model.ts'
 
@@ -134,6 +135,7 @@ export function analyze(book: Book) {
     if (dest.includes(n.id)) warnings.push(n.id + ' 自循环')
     graph.set(n.id, dest)
   }
+  errors.push(...checkReading(book, graph))
   const unreachable: string[] = []
   const seen = new Set([manifest.start])
   if (manifest.features.includes('branching')) {

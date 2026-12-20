@@ -1,3 +1,4 @@
+import { reading } from '../src/format/reading.ts'
 import {
   existsSync,
   mkdirSync,
@@ -31,6 +32,7 @@ export function assets(book: Book, root: string, sharedRoot = 'public') {
     all.set(target, src)
   }
   const m = book.manifest
+  for (const act of reading(m)?.tour?.acts ?? []) add(act.sound)
   add(m.cover)
   add(m.style?.art)
   add(m.map?.image)

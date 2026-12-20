@@ -1515,3 +1515,211 @@ dialog::backdrop {
   color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
+
+/* Author-selected scene headings sit outside the prose and its saved anchors. */
+.tourLink {
+  margin-top: 21px;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.tourLink a {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 40px;
+  font: 600 16px var(--serif);
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+.sceneLine,
+.contextNav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  font: 14px/1.5 var(--sans);
+  color: var(--muted);
+}
+.sceneLine {
+  padding-bottom: 8px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--line);
+}
+.sceneLine span {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  letter-spacing: 0.04em;
+}
+.sceneLine b {
+  font: italic 24px var(--latin);
+  color: var(--accent);
+}
+.sceneLine small {
+  font-size: 12px;
+  display: inline;
+}
+.sceneLine button,
+.contextNav button,
+.refLinks button,
+.textRef {
+  min-height: 44px;
+}
+.sceneLine button[aria-pressed='true'],
+.guideMark,
+.textRef,
+.refLinks button,
+.hereTag {
+  color: var(--accent);
+}
+.contextNav {
+  margin: 1.75em 0;
+  justify-content: center;
+  gap: 2px 24px;
+  border-block: 1px solid var(--line);
+}
+.guideMark {
+  font-size: 12px;
+}
+.actions button[data-guided='true'] {
+  border-left: 2px solid var(--accent);
+  padding-left: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ink {
+    from {
+      opacity: 0.25;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes stroke {
+    from {
+      transform: scaleX(0.2);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  .staged {
+    --beat: 80ms;
+    --ink-time: 550ms;
+  }
+  .staged[data-pace='urgent'] {
+    --beat: 40ms;
+    --ink-time: 320ms;
+  }
+  .staged[data-pace='quiet'] {
+    --beat: 135ms;
+    --ink-time: 800ms;
+  }
+  .staged .chapHead h1,
+  .staged .sceneLine {
+    animation: ink var(--ink-time) ease-out both;
+  }
+  .staged .orn {
+    animation: stroke 0.85s ease-out both;
+  }
+  .staged .prose > :nth-child(-n + 5) {
+    animation: ink var(--ink-time) ease-out var(--beat) backwards;
+  }
+  .staged .prose > :nth-child(2) {
+    animation-delay: calc(2 * var(--beat));
+  }
+  .staged .prose > :nth-child(3) {
+    animation-delay: calc(3 * var(--beat));
+  }
+  .staged .prose > :nth-child(n + 4):nth-child(-n + 5) {
+    animation-delay: calc(4 * var(--beat));
+  }
+}
+.inside select {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: inherit;
+  min-height: 44px;
+  padding: 0 8px;
+  max-width: 100%;
+}
+.relationSelect select {
+  flex: 1;
+  min-width: 110px;
+}
+.hereTag {
+  font: 12px var(--sans);
+  margin-left: 7px;
+}
+.evidence {
+  border-block-start: 1px solid var(--line);
+  padding: 18px 0 12px;
+}
+.tie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.tie button {
+  padding: 8px 4px;
+  min-height: 46px;
+  background: var(--tint);
+  font: 600 16px/1.5 var(--serif);
+  border-radius: 3px;
+}
+.tie span {
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  text-align: center;
+}
+.tie span::after {
+  content: '';
+  display: block;
+  margin: 4px -8px 0;
+  border-bottom: 1px solid var(--accent);
+}
+.evidence p,
+.timelineEvent p {
+  font: 16px/1.85 var(--serif);
+}
+.refLinks {
+  display: flex;
+  gap: 0 15px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.eventTitle {
+  font: 600 19px/1.45 var(--serif);
+  text-align: left;
+  min-height: 44px;
+  justify-content: space-between;
+  width: 100%;
+}
+.portraitButton {
+  max-width: 100%;
+}
+.portraitButton .portrait {
+  max-height: 230px;
+  object-fit: contain;
+}
+@media (max-width: 420px) {
+  .contextNav {
+    gap: 0 14px;
+    font-size: 13px;
+  }
+  .sceneLine {
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+  .sceneLine span {
+    gap: 7px;
+  }
+}

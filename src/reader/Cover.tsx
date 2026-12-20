@@ -11,7 +11,8 @@ import {
   FolderOpen,
 } from 'lucide-react'
 import type { Manifest } from '../format/model'
-import { asset, type Panel } from './storage'
+import { reading } from '../format/reading'
+import { asset, guided, type Panel } from './storage'
 export default function Cover({
   m,
   resumed,
@@ -27,6 +28,8 @@ export default function Cover({
   explore: () => void
   zoom: (src: string, title: string) => void
 }) {
+  const tour = reading(m)?.tour,
+    isTour = guided(m)
   const art = m.style?.art ?? m.cover
   const title = m.style?.coverTitle ?? m.title
   const words = title.split('\n')
@@ -37,7 +40,7 @@ export default function Cover({
           <LibraryBig />
           我的书架
         </button>
-        <span className="barTitle">{m.style?.kicker}</span>
+        <span className="barTitle">{isTour ? '演出导读' : m.style?.kicker}</span>
         <nav>
           <button title="搜索" aria-label="搜索" onClick={() => open('搜索')}>
             <Search />
@@ -58,7 +61,7 @@ export default function Cover({
         <div className="titleBlock">
           <div className="eyebrow">
             <i />
-            {m.subtitle ?? m.language}
+            {isTour ? '演出导读 · ' + tour?.title : (m.subtitle ?? m.language)}
           </div>
           <h1>
             {words.map((line) => (
@@ -80,13 +83,26 @@ export default function Cover({
               {resumed ? '继续阅读' : '开始阅读'}
               <ArrowRight />
             </button>
-            {m.features.includes('explore') && (
+            {!isTour && m.features.includes('explore') && (
               <button className="plain" onClick={explore}>
                 <Compass />
                 自由探索
               </button>
             )}
           </div>
+          {tour && (
+            <div className="tourLink">
+              <a href={'?book=' + encodeURIComponent(m.id) + (isTour ? '' : '&tour=1')}>
+                {isTour ? '返回普通阅读' : '演出导读 · ' + tour.title}
+                <ArrowRight size={15} />
+              </a>
+              <small>
+                {isTour
+                  ? tour.acts.length + ' 幕 · 跟随 ◆ 选择，环境音默认关闭'
+                  : '导读拥有独立进度，保留普通阅读存档。'}
+              </small>
+            </div>
+          )}
         </div>
         {art && (
           <figure className="frontArt">

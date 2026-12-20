@@ -49,6 +49,7 @@ import type { Book, Feature, Manifest, StoryNode } from '../format/model'
 import {
   asset,
   archives,
+  guided,
   download,
   preserve,
   writeList,
@@ -64,6 +65,8 @@ import {
   type Panel,
 } from './storage'
 import { Settings, Drawer, Zoom } from './controls'
+import { cueFor, reading } from '../format/reading'
+import { useAmbience } from './useAmbience'
 import { useNarration } from './useNarration'
 import GameNodeView from '../components/GameNodeView'
 import Cover from './Cover'
@@ -118,14 +121,15 @@ function Pages({
   const [cover, setCover] = useState(() => !startReading && !(boot.resumed && tab('ibe:open') === key))
   useEffect(() => {
     tab('ibe:open', cover ? '' : key)
-    tab('ibe:mode:' + m.id, mode)
-  }, [cover, key, m.id, mode])
+    if (!guided(m)) tab('ibe:mode:' + m.id, mode)
+  }, [cover, key, m, mode])
   const [resumed, setResumed] = useState(boot.resumed)
-  const [prefs, setPrefs] = useState<Prefs>(() => ({
-    ...defaults,
-    theme: m.theme,
-    ...read('ibe:prefs:' + m.id, {}),
-  }))
+  const [prefs, setPrefs] = useState<Prefs>(() => {
+    const saved = read<Partial<Prefs>>('ibe:prefs:' + m.id, {})
+    // Earlier readers stored a placeholder zero even without an audio control.
+    if (saved.motion === undefined && saved.music === 0) delete saved.music
+    return { ...defaults, theme: m.theme, ...saved }
+  })
   const [marks, setMarks] = useState(archive.marks)
   const [slots, setSlots] = useState(archive.slots)
   const [review, setReview] = useState<Review>()
@@ -143,6 +147,13 @@ function Pages({
   const progress = useRef<HTMLDivElement>(null)
   const node = rt.get(review?.id ?? s.id)
   const voice = useNarration(!cover && has('narration') ? node.id : undefined, m.language, prefs.rate)
+  const tour = guided(m) && mode === 'story' ? reading(m)?.tour : undefined
+  const cue = tour && !review && !cover ? cueFor(tour, node.id) : undefined
+  const sound = useAmbience(
+    cue?.act.sound ? asset(m, cue.act.sound) : undefined,
+    prefs.music,
+    voice?.status === '暂停',
+  )
   const entities = useMemo(
     () => visibleEntities(book, s, prefs.full || mode === 'explore'),
     [book, s, prefs.full, mode],
@@ -541,6 +552,10 @@ function Pages({
                 key={node.id + s.history.length}
                 {...scope}
                 choices={rt.choices(s)}
+                tour={!!tour}
+                cue={cue}
+                sound={sound}
+                focus={focus}
                 blocked={rt.inspect(s).blocked}
                 node={node}
                 review={!!review}
@@ -630,6 +645,7 @@ function Pages({
         <Drawer
           key={panel}
           title={title ?? ''}
+          depth={trail.length}
           compact={trail.length > 0}
           left={panel === '目录' || panel === '书架'}
           close={close}
@@ -666,7 +682,7 @@ function Pages({
               }}
             />
           ) : panel === '阅读设置' ? (
-            <Settings theme={m.theme} value={prefs} set={settings} has={has} />
+            <Settings tour={!!tour} theme={m.theme} value={prefs} set={settings} has={has} />
           ) : panel === '存档' ? (
             <Slots
               book={book}
@@ -734,6 +750,12 @@ function Pages({
           ) : panel === '阅读指南' ? (
             <>
               <h2>{m.title}</h2>
+              {tour && (
+                <aside>
+                  {tour.title} ·
+                  演出路线有独立存档。选择带◆的选项可以走到尾声。也可以改走其他分支，重新遇到路线章节时提示会恢复。环境音默认关闭。
+                </aside>
+              )}
               <p>{m.style?.guide}</p>
               <p>
                 {has('notes') && '选中一段内的文字可以划线或写笔记。'}
@@ -800,6 +822,12 @@ function Pages({
                     知识库
                   </button>
                 )}
+                {has('characters') && (
+                  <button onClick={() => open('人物图鉴')}>
+                    <BookOpen />
+                    人物图鉴
+                  </button>
+                )}
                 {has('timeline') && (
                   <button onClick={() => open('时间轴')}>
                     <Clock3 />
@@ -847,7 +875,7 @@ function Pages({
                   专注阅读
                 </button>
 
-                {has('explore') && (
+                {!tour && has('explore') && (
                   <button onClick={() => switchMode(mode === 'story' ? 'explore' : 'story')}>
                     <Compass />
                     {mode === 'story' ? '自由探索' : '原书模式'}

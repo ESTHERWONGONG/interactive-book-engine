@@ -9,6 +9,7 @@ export function Drawer({
   back,
   left = false,
   compact = false,
+  depth = 0,
 }: {
   title: string
   children: ReactNode
@@ -16,12 +17,15 @@ export function Drawer({
   back?: () => void
   left?: boolean
   compact?: boolean
+  depth?: number
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const inside = useRef<HTMLDivElement>(null)
+  const offsets = useRef<number[]>([])
   useLayoutEffect(() => {
-    inside.current?.scrollTo(0, 0)
-  }, [title])
+    inside.current?.scrollTo(0, offsets.current[depth] ?? 0)
+    offsets.current.length = depth + 1
+  }, [depth])
   useEffect(() => {
     const d = ref.current!
     d.showModal()
@@ -99,7 +103,13 @@ export function Drawer({
             <X />
           </button>
         </div>
-        <div className="inside" ref={inside}>
+        <div
+          className="inside"
+          ref={inside}
+          onScroll={(e) => {
+            offsets.current[depth] = e.currentTarget.scrollTop
+          }}
+        >
           {children}
         </div>
       </div>
@@ -147,11 +157,13 @@ export function Zoom({ src, title, close }: { src: string; title: string; close:
   )
 }
 export function Settings({
+  tour,
   value,
   set,
   has,
   theme,
 }: {
+  tour?: boolean
   theme: string
   value: Prefs
   set: (v: Prefs) => void
@@ -187,6 +199,14 @@ export function Settings({
   }
   return (
     <>
+      {tour && (
+        <>
+          <h3>演出导读</h3>
+          {toggle('motion', '文字演出')}
+          {range('music', '环境音量', 0, 100, 5)}
+          <small>点击章节标题旁的声音按钮开启环境音。朗读时自动降低音量。</small>
+        </>
+      )}
       <h3>阅读主题</h3>
       <div className="row themes">
         {Object.entries({ paper: '纸张', white: '纯白', night: '夜间', warm: '护眼' }).map(

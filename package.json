@@ -1,7 +1,7 @@
 {
   "name": "interactive-book-engine",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -51,6 +51,7 @@
     "./core": "./src/core/engine.ts",
     "./saves": "./src/core/saves.ts",
     "./knowledge": "./src/knowledge/index.ts",
+    "./reading": "./src/format/reading.ts",
     "./model": "./src/format/model.ts",
     "./validate": "./src/format/validate.ts",
     "./books": "./scripts/books.ts",

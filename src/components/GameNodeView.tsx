@@ -1,3 +1,6 @@
+import type { cueFor } from '../format/reading'
+import type { useAmbience } from '../reader/useAmbience'
+import { Volume2, VolumeX } from 'lucide-react'
 import { useState } from 'react'
 import { ArrowRight, ArrowLeft, RotateCcw, BookOpen, ArrowUpRight } from 'lucide-react'
 import type { Book, Choice, Entity, StoryNode } from '../format/model'
@@ -9,6 +12,10 @@ export default function GameNodeView({
   node,
   s,
   choices,
+  cue,
+  sound,
+  tour,
+  focus,
   blocked,
   review,
   prefs,
@@ -28,6 +35,10 @@ export default function GameNodeView({
   node: StoryNode
   s: Session
   choices: Choice[]
+  cue: ReturnType<typeof cueFor>
+  sound: ReturnType<typeof useAmbience>
+  tour: boolean
+  focus: boolean
   blocked: boolean
   review: boolean
   prefs: Prefs
@@ -50,7 +61,45 @@ export default function GameNodeView({
   const date = [node.date, node.alternateDate].filter(Boolean).join(' · ')
   const puzzle = node.puzzle
   return (
-    <article aria-label={title} className="page">
+    <article
+      aria-label={title}
+      className={'page' + (cue && prefs.motion && !focus ? ' staged' : '')}
+      data-scene={cue?.index}
+      data-pace={cue?.act.pace}
+    >
+      {tour && !review && !focus && (
+        <div className="sceneLine">
+          {cue ? (
+            <span>
+              <b>{String(cue.index + 1).padStart(2, '0')}</b>
+              {cue.act.title}{' '}
+              <small>
+                {cue.position + 1} / {cue.total}
+              </small>
+            </span>
+          ) : (
+            <small>已离开导读路线，按原书继续。</small>
+          )}
+          {cue?.act.sound && (
+            <button
+              type="button"
+              onClick={sound.toggle}
+              aria-pressed={sound.enabled}
+              data-ready={sound.ready}
+              aria-label={sound.enabled ? '关闭环境音' : '开启环境音'}
+            >
+              {sound.enabled ? <Volume2 /> : <VolumeX />}
+              {sound.error
+                ? '声音暂不可用'
+                : sound.enabled
+                  ? prefs.music
+                    ? '环境音已开'
+                    : '音量为零'
+                  : '开启环境音'}
+            </button>
+          )}
+        </div>
+      )}
       <div className="chapHead">
         {date &&
           prefs.assist &&
@@ -76,6 +125,14 @@ export default function GameNodeView({
         manifest={m}
         zoom={zoom}
       />
+      {prefs.assist && !focus && entities.length > 0 && (
+        <nav className="contextNav" aria-label="阅读资料">
+          {has('glossary') && <button onClick={() => open('章节速览')}>本节词条</button>}
+          {has('characters') && <button onClick={() => open('人物图鉴')}>人物图鉴</button>}
+          {has('timeline') && <button onClick={() => open('时间轴')}>时间轴</button>}
+          {has('relationships') && <button onClick={() => open('关系')}>关系图</button>}
+        </nav>
+      )}
       {node.annotations?.map((note) => (
         <aside key={note}>{note}</aside>
       ))}
@@ -152,7 +209,12 @@ export default function GameNodeView({
               </button>
             )}
             {choices.map((c, i) => (
-              <button key={i} onClick={() => select(i)}>
+              <button key={i} data-guided={cue?.next === c.to || undefined} onClick={() => select(i)}>
+                {cue?.next === c.to && choices.length > 1 && (
+                  <b className="guideMark" aria-label="导读建议">
+                    ◆
+                  </b>
+                )}
                 <span>{c.text}</span>
                 {prefs.numbers && <small>{c.to}</small>}
                 <ArrowRight />

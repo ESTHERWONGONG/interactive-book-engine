@@ -19,7 +19,9 @@ export default function App() {
     () => new URLSearchParams(location.search).get('book') || read<string>('ibe:last', ''),
   )
   const [mode, setMode] = useState<'story' | 'explore'>(() =>
-    tab('ibe:mode:' + chosen) === 'explore' ? 'explore' : 'story',
+    new URLSearchParams(location.search).get('tour') !== '1' && tab('ibe:mode:' + chosen) === 'explore'
+      ? 'explore'
+      : 'story',
   )
   const [locale, setLocale] = useState(() => tab('ibe:lang:' + chosen) ?? '')
   useEffect(() => {

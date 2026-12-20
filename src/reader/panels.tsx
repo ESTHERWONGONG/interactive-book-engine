@@ -13,7 +13,8 @@ import type { Book, Entity, Manifest, StoryNode } from '../format/model'
 import type { Session } from '../core/engine'
 import type { Save, StoredSave } from '../core/saves'
 import { asset, download, exportSave, backups, prefix, type Mark, type Panel } from './storage'
-import { buildIndex, normalize, searchEntities } from '../knowledge'
+import { reading, type Relation } from '../format/reading'
+import { buildIndex, normalize, searchEntities, connections } from '../knowledge'
 type Scope = {
   book: Book
   s: Session
@@ -491,14 +492,47 @@ export function Knowledge({
   open: (p: Panel) => void
 }) {
   const [filter, set] = useState('全部')
+  const [period, chooseYear] = useState('')
+  const [subject, focusOn] = useState('')
+  const [kind, pickKind] = useState('')
   const [limit, more] = useState(30)
   const m = book.manifest
   const entry = entities.find((e) => e.id === detail)
   const visited = (n: StoryNode) => s.visited.includes(n.id) || !m.features.includes('branching')
   const index = useMemo(() => buildIndex(entities), [entities])
+  const ties = connections(book, entities, s.time, full)
+  const lookup = new Map(entities.map((e) => [e.id, e]))
+  const byId = new Map(book.nodes.map((n) => [n.id, n]))
+  const here = useMemo(() => new Set(index.find(node.body).map((h) => h.entity.id)), [index, node.body])
+  const appears = (e: Entity) => e.nodes?.includes(node.id) || here.has(e.id)
+  const mentioned = (e: Entity) => e.nodes?.some((id) => s.visited.includes(id))
+  const through = (r: Relation, id: string) => r.left === id || r.right === id
+  const evidence = (r: Relation) => {
+    const source = byId.get(r.node)!
+    return (
+      <article className="evidence" key={[r.left, r.right, r.since].join(':')}>
+        <div className="tie">
+          <button onClick={() => term(r.left)}>{lookup.get(r.left)?.name}</button>
+          <span>{r.kind}</span>
+          <button onClick={() => term(r.right)}>{lookup.get(r.right)?.name}</button>
+        </div>
+        <p>{r.note}</p>
+        <small>
+          {r.since}{' '}
+          {visited(source) ? (
+            <button className="textRef" onClick={() => inspect(source.id)}>
+              回顾 {label(source)} ↗
+            </button>
+          ) : (
+            '据' + label(source)
+          )}
+        </small>
+      </article>
+    )
+  }
   const links = (e: Entity) => {
     const ids = new Set([...(e.related ?? []), ...index.find(e.description).map((h) => h.entity.id)])
-    return entities.filter((x) => x !== e && ids.has(x.id))
+    return entities.filter((x) => x !== e && (ids.has(x.id) || x.related?.includes(e.id)))
   }
   const row = (e: Entity) => (
     <button className="listItem" key={e.id} onClick={() => term(e.id)}>
@@ -516,13 +550,30 @@ export function Knowledge({
         visited(n) &&
         (e.nodes?.includes(n.id) || index.find(n.body).some((hit) => hit.entity.id === e.id)),
     )
-  if (entry)
+  if (entry) {
+    const history = links(entry)
+      .filter((e) => e.type === '事件')
+      .sort((a, b) => (a.since ?? '').localeCompare(b.since ?? ''))
+    const related = links(entry).filter((e) => e.type !== '事件')
+    const notes = ties.filter((r) => through(r, entry.id))
+    const pages = references(entry)
     return (
       <section className="entry" key={entry.id}>
-        <small>{entry.type}</small>
+        <small>
+          {entry.type}
+          {entry.type === '事件' && entry.since ? '　' + entry.since : ''}
+        </small>
         <h2>{entry.name}</h2>
         <small>{entry.aliases?.join(' · ')}</small>
-        {entry.portrait && <img className="portrait" src={asset(m, entry.portrait)} alt={entry.name} />}
+        {entry.portrait && (
+          <button
+            className="portraitButton"
+            aria-label="放大人物图"
+            onClick={() => zoom(asset(m, entry.portrait!), entry.name)}
+          >
+            <img className="portrait" src={asset(m, entry.portrait)} alt={entry.name} />
+          </button>
+        )}
         <p>{entry.description}</p>
         <small>
           {entry.source.url ? (
@@ -547,10 +598,28 @@ export function Knowledge({
               </small>
             ),
         )}
-        {links(entry).length > 0 && (
+        {!!notes.length && (
+          <>
+            <h3>关系与立场</h3>
+            {notes.map(evidence)}
+          </>
+        )}
+        {!!history.length && (
+          <>
+            <h3>相关事件</h3>
+            {history.map((e) => (
+              <button key={e.id} className="listItem" onClick={() => term(e.id)}>
+                <small>{e.since}</small>
+                {e.name}
+                <ChevronRight />
+              </button>
+            ))}
+          </>
+        )}
+        {!!related.length && (
           <>
             <h3>相关词条</h3>
-            {links(entry).map(row)}
+            {related.map(row)}
           </>
         )}
         {(entry.position || entry.type === '地点') && m.features.includes('map') && (
@@ -558,7 +627,8 @@ export function Knowledge({
             查看地图与地点索引
           </button>
         )}
-        {references(entry).map((n) => (
+        {!!pages.length && <h3>已读出处 · {pages.length}</h3>}
+        {pages.map((n) => (
           <button className="listItem" key={n.id} onClick={() => inspect(n.id)}>
             回顾 {label(n)}
             <ChevronRight />
@@ -566,6 +636,7 @@ export function Knowledge({
         ))}
       </section>
     )
+  }
   const found = searchEntities(entities, query)
   const text = normalize(query)
   const results =
@@ -577,7 +648,6 @@ export function Knowledge({
             normalize(n.title ?? '').includes(text),
         )
       : []
-  const here = new Set(index.find(node.body).map((h) => h.entity.id))
   const types = ['全部', ...new Set(entities.map((e) => e.type))]
   if (panel === '章节速览')
     return (
@@ -601,7 +671,10 @@ export function Knowledge({
       </>
     )
   if (panel === '人物图鉴') {
-    const people = found.filter((e) => e.type === '人物')
+    const people = found
+      .filter((e) => e.type === '人物')
+      .filter((e) => filter === '全部' || (filter === '本节' ? appears(e) : mentioned(e)))
+      .sort((a, b) => (query ? 0 : Number(appears(b)) - Number(appears(a))))
     return (
       <>
         <button className="link" onClick={() => open('知识库')}>
@@ -614,7 +687,16 @@ export function Knowledge({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <h3>人物 · {people.length}</h3>
+        <div className="row">
+          {['全部', '本节', '已读相关'].map((v) => (
+            <button key={v} onClick={() => set(v)} aria-pressed={v === filter}>
+              {v}
+            </button>
+          ))}
+        </div>
+        <small>
+          {full ? '完整资料' : s.time ? '资料截至 ' + s.time : '开篇资料'} · {people.length} 位人物
+        </small>
         {!people.length && <p>当前资料中没有匹配的人物。</p>}
         {people.map((e) => (
           <button className="personRow" key={e.id} onClick={() => term(e.id)}>
@@ -625,6 +707,7 @@ export function Knowledge({
             )}
             <span>
               <strong>{e.name}</strong>
+              {appears(e) && <em className="hereTag">本节</em>}
               <small>{e.aliases?.[0]}</small>
               <span>{e.description.split('。')[0]}。</span>
             </span>
@@ -634,39 +717,76 @@ export function Knowledge({
       </>
     )
   }
-  if (panel === '时间轴')
+  if (panel === '时间轴') {
+    const events = entities
+      .filter((e) => e.type === '事件')
+      .sort((a, b) => (a.since ?? '').localeCompare(b.since ?? ''))
+    const years = [...new Set(events.flatMap((e) => (e.since ? [e.since.slice(0, 4)] : [])))]
+    const selected = events.filter(
+      (e) => (!period || e.since?.startsWith(period)) && (filter === '全部' || mentioned(e)),
+    )
     return (
       <>
         <button className="link" onClick={() => open('知识库')}>
           返回知识库
         </button>
         <h3>事件年表</h3>
-        {!entities.some((e) => e.type === '事件') && (
-          <p>当前章节尚无可显示的事件。可在阅读设置中切换为完整资料。</p>
-        )}
-        <p>{full ? '完整资料' : s.time ? '资料截至 ' + s.time : '尚未读到有日期的章节'}</p>
+        <small>
+          {full ? '完整资料' : s.time ? '资料截至 ' + s.time : '尚未读到有日期的章节'} ·{' '}
+          {selected.length} 个事件
+        </small>
+        <div className="row">
+          <select aria-label="选择年份" value={period} onChange={(e) => chooseYear(e.target.value)}>
+            <option value="">全部年份</option>
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y} 年
+              </option>
+            ))}
+          </select>
+          <button
+            aria-pressed={filter !== '全部'}
+            onClick={() => set(filter === '全部' ? '已读' : '全部')}
+          >
+            只看已读相关
+          </button>
+        </div>
+        {!selected.length && <p>当前范围内暂无事件。可切换年份，或在阅读设置中打开完整资料。</p>}
+        {selected.map((e) => (
+          <section key={e.id} className="record timelineEvent">
+            <small>
+              {e.since}
+              {e.nodes?.includes(node.id) ? ' · 本节相关' : mentioned(e) ? ' · 已读相关章节' : ''}
+            </small>
+            <button className="eventTitle" onClick={() => term(e.id)}>
+              {e.name}
+              <ChevronRight />
+            </button>
+            <p>{e.description}</p>
+            <div className="refLinks">
+              {links(e)
+                .filter((x) => x.type === '人物' || x.type === m.style?.compareType)
+                .map((x) => (
+                  <button key={x.id} onClick={() => term(x.id)}>
+                    {x.name}
+                  </button>
+                ))}
+              {e.nodes
+                ?.filter((id) => s.visited.includes(id))
+                .map((id) => (
+                  <button key={id} onClick={() => inspect(id)}>
+                    回顾 {label(byId.get(id)!)} ↗
+                  </button>
+                ))}
+            </div>
+          </section>
+        ))}
         <button className="link" onClick={() => open('阅读历程')}>
           查看我的阅读历程
         </button>
-        {entities
-          .filter((e) => e.type === '事件')
-          .sort((a, b) => (a.since ?? '').localeCompare(b.since ?? ''))
-          .map((e) => (
-            <section key={e.id} className="record timelineEvent">
-              <small>
-                {e.since}
-                {e.nodes?.includes(node.id)
-                  ? ' · 本节相关'
-                  : e.nodes?.some((id) => s.visited.includes(id))
-                    ? ' · 已读相关章节'
-                    : ''}
-              </small>
-              {row(e)}
-              <p>{e.description}</p>
-            </section>
-          ))}
       </>
     )
+  }
   if (panel === '地图' && m.map)
     return (
       <>
@@ -690,6 +810,55 @@ export function Knowledge({
         {entities.filter((e) => e.type === '地点' || e.position).map(row)}
       </>
     )
+  if (panel === '关系' && reading(m)?.relations) {
+    const choices = entities.filter((e) => ties.some((r) => through(r, e.id)))
+    const kinds = [...new Set(ties.map((r) => r.kind))]
+    const subset = ties.filter((r) => (!subject || through(r, subject)) && (!kind || r.kind === kind))
+    const groups = entities.filter((e) => e.type === m.style?.compareType)
+    return (
+      <>
+        <button className="link" onClick={() => open('知识库')}>
+          返回知识库
+        </button>
+        <h3>{m.style?.compareType ?? '人物'}关系</h3>
+        <small>
+          {full ? '完整资料' : s.time ? '截至 ' + s.time : '开篇资料'} · {subset.length}{' '}
+          条记录，按发生时间排列
+        </small>
+        <div className="row relationSelect">
+          <select aria-label="选择关系对象" value={subject} onChange={(e) => focusOn(e.target.value)}>
+            <option value="">所有对象</option>
+            {choices.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name}
+              </option>
+            ))}
+          </select>
+          <select aria-label="选择关系类型" value={kind} onChange={(e) => pickKind(e.target.value)}>
+            <option value="">全部关系</option>
+            {kinds.map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+        </div>
+        {groups.length > 0 && (
+          <details>
+            <summary>{m.style?.compareType}主张对照</summary>
+            {groups.map((g) => (
+              <div className="record" key={g.id}>
+                <button className="link" onClick={() => term(g.id)}>
+                  {g.name} ↗
+                </button>
+                <p>{g.description}</p>
+              </div>
+            ))}
+          </details>
+        )}
+        {!subset.length && <p>当前范围内没有关系记录。可以更换筛选条件，或继续阅读。</p>}
+        {subset.map(evidence)}
+      </>
+    )
+  }
   if (panel === '关系')
     return (
       <>
